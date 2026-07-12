@@ -1,0 +1,113 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  admin
+  technician
+}
+
+enum AssetStatus {
+  Operational
+  IssueReported
+  UnderInspection
+  UnderMaintenance
+  OutOfService
+  Retired
+}
+
+enum Priority {
+  Low
+  Medium
+  High
+  Critical
+}
+
+enum IssueStatus {
+  Reported
+  Assigned
+  InspectionStarted
+  MaintenanceInProgress
+  WaitingForParts
+  Resolved
+  Closed
+  Reopened
+}
+
+model User {
+  id             String        @id @default(uuid())
+  name           String
+  email          String        @unique
+  passwordHash   String
+  role           Role
+  assignedAssets Asset[]       @relation("UserAssignedAssets")
+  assignedIssues Issue[]       @relation("UserAssignedIssues")
+  maintenances   Maintenance[] @relation("UserMaintenances")
+}
+
+model Asset {
+  id              String      @id @default(uuid())
+  code            String      @unique
+  name            String
+  category        String
+  location        String
+  condition       String
+  status          AssetStatus @default(Operational)
+  lastServiceDate DateTime?
+  nextServiceDate DateTime?
+  assignedTechId  String?
+  assignedTech    User?       @relation("UserAssignedAssets", fields: [assignedTechId], references: [id])
+  issues          Issue[]     @relation("AssetIssues")
+  histories       History[]   @relation("AssetHistories")
+}
+
+model Issue {
+  id             String        @id @default(uuid())
+  issueNumber    String        @unique
+  assetId        String
+  asset          Asset         @relation("AssetIssues", fields: [assetId], references: [id])
+  reporterName   String
+  title          String
+  description    String
+  category       String
+  priority       Priority
+  status         IssueStatus   @default(Reported)
+  assignedTechId String?
+  assignedTech   User?         @relation("UserAssignedIssues", fields: [assignedTechId], references: [id])
+  aiSuggested    Boolean       @default(false)
+  aiEditedFields String[]      @default([])
+  maintenances   Maintenance[] @relation("IssueMaintenances")
+  histories      History[]     @relation("IssueHistories")
+}
+
+model Maintenance {
+  id           String    @id @default(uuid())
+  issueId      String
+  issue        Issue     @relation("IssueMaintenances", fields: [issueId], references: [id])
+  technicianId String
+  technician   User      @relation("UserMaintenances", fields: [technicianId], references: [id])
+  findings     String
+  actionsTaken String
+  partsUsed    String[]
+  cost         Float     @default(0)
+  evidenceUrls String[]
+  completedAt  DateTime?
+}
+
+model History {
+  id        String   @id @default(uuid())
+  assetId   String
+  asset     Asset    @relation("AssetHistories", fields: [assetId], references: [id])
+  issueId   String?
+  issue     Issue?   @relation("IssueHistories", fields: [issueId], references: [id])
+  actor     String
+  action    String
+  timestamp DateTime @default(now())
+}
