@@ -85,9 +85,9 @@ CRITICAL SAFETY RULES:
 Return only a valid JSON object matching the requested schema.
 `;
 
-  // Timeout logic (8 seconds)
+  let timeoutHandle;
   const timeoutPromise = new Promise((_, reject) => {
-    setTimeout(() => {
+    timeoutHandle = setTimeout(() => {
       const err = new Error('AI request timed out.');
       err.code = 'AI_TIMEOUT';
       reject(err);
@@ -96,9 +96,10 @@ Return only a valid JSON object matching the requested schema.
 
   try {
     const apiCallPromise = model.generateContent(prompt);
-    
+
     // Race the API call against the timeout
     const result = await Promise.race([apiCallPromise, timeoutPromise]);
+    clearTimeout(timeoutHandle);
     const responseText = result.response.text();
     
     let parsedData;
@@ -121,6 +122,7 @@ Return only a valid JSON object matching the requested schema.
 
     return validation.data;
   } catch (error) {
+    clearTimeout(timeoutHandle);
     if (error.code === 'AI_TIMEOUT' || error.code === 'AI_INVALID_RESPONSE') {
       throw error;
     }

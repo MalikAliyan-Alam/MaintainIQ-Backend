@@ -22,6 +22,11 @@ const register = async (req, res) => {
     const validatedData = registerSchema.parse(req.body);
     const { name, email, password, role } = validatedData;
 
+    // Admin accounts can only be created by an authenticated admin.
+    if (role === 'admin' && req.user?.role !== 'admin') {
+      return res.status(403).json({ message: 'Only admins can create admin accounts.' });
+    }
+
     // Check if user already exists
     const existingUser = await prisma.user.findUnique({ where: { email } });
     if (existingUser) {
@@ -43,7 +48,7 @@ const register = async (req, res) => {
 
     // Sign JWT
     const token = jwt.sign(
-      { id: newUser.id, role: newUser.role },
+      { id: newUser.id, role: newUser.role, name: newUser.name, email: newUser.email },
       process.env.JWT_SECRET,
       { expiresIn: '8h' }
     );
@@ -87,7 +92,7 @@ const login = async (req, res) => {
 
     // Sign JWT
     const token = jwt.sign(
-      { id: user.id, role: user.role },
+      { id: user.id, role: user.role, name: user.name, email: user.email },
       process.env.JWT_SECRET,
       { expiresIn: '8h' }
     );

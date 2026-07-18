@@ -13,7 +13,7 @@ setInterval(() => {
 const rateLimiter = (maxRequests = 20, windowMs = 60000) => {
   return (req, res, next) => {
     // Get client IP address
-    const ip = req.ip || req.headers['x-forwarded-for'] || req.socket.remoteAddress;
+    const ip = req.ip || req.socket.remoteAddress || 'unknown';
     const now = Date.now();
 
     if (!ipRequestCounts.has(ip)) {
