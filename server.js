@@ -40,6 +40,7 @@ const aiRoutes = require('./routes/aiRoutes');
 const publicIssueRoutes = require('./routes/issueRoutes');
 const authIssueRoutes = require('./routes/authIssueRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
+const userRoutes = require('./routes/userRoutes');
 
 app.use('/api/auth', authRoutes);
 app.use('/api/assets', assetRoutes);
@@ -48,6 +49,7 @@ app.use('/api/ai', aiRoutes);
 app.use('/api/public/issues', publicIssueRoutes);
 app.use('/api/issues', authIssueRoutes);
 app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/users', userRoutes);
 
 app.get('/api/health', (req, res) => {
   res.status(200).json({
