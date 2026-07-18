@@ -45,8 +45,8 @@ const createIssue = async (req, res, next) => {
       });
     }
 
-    // Wrap everything in a single transaction
-    const result = await prisma.$transaction(async (tx) => {
+    // Wrap everything in a single transaction, retry on issue-number collision
+    const runCreate = () => prisma.$transaction(async (tx) => {
       // Find the highest existing issue number to increment
       const lastIssue = await tx.issue.findFirst({
         orderBy: { issueNumber: 'desc' },
@@ -96,6 +96,17 @@ const createIssue = async (req, res, next) => {
       return issue;
     });
 
+    let result;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        result = await runCreate();
+        break;
+      } catch (err) {
+        if (err.code === 'P2002' && attempt < 2) continue;
+        throw err;
+      }
+    }
+
     return res.status(201).json({
       message: 'Issue created successfully.',
       issue: result,
@@ -105,14 +116,21 @@ const createIssue = async (req, res, next) => {
   }
 };
 
+const assignIssueSchema = z.object({
+  technicianId: z.string().uuid('technicianId must be a valid UUID'),
+});
+
 const assignIssue = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { technicianId } = req.body;
-
-    if (!technicianId) {
-      return res.status(400).json({ message: 'Technician ID is required.' });
+    const parsed = assignIssueSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        message: 'Invalid request payload.',
+        errors: parsed.error.errors,
+      });
     }
+    const { technicianId } = parsed.data;
 
     const issue = await prisma.issue.findUnique({
       where: { id },

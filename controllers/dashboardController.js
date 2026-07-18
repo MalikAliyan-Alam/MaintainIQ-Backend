@@ -36,11 +36,11 @@ const getDashboardSummary = async (req, res, next) => {
       },
     });
 
-    // 4. overdueForService: nextServiceDate < now, status = Operational
+    // 4. overdueForService: nextServiceDate < now, excluding decommissioned assets
     const overdueForService = await prisma.asset.count({
       where: {
         nextServiceDate: { lt: new Date() },
-        status: 'Operational',
+        status: { notIn: ['Retired', 'OutOfService'] },
         ...(isTech && {
           issues: {
             some: {

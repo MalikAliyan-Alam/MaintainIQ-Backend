@@ -11,7 +11,9 @@ const auth = (req, res, next) => {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     req.user = {
       id: decoded.id,
-      role: decoded.role
+      role: decoded.role,
+      name: decoded.name,
+      email: decoded.email,
     };
     next();
   } catch (error) {
